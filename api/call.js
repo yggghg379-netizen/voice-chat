@@ -81,6 +81,15 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, { ok: true, call: null, events: [] });
       }
       const peerId = peerFor(activeCall, user.id);
+      if (activeCall.status === "ringing" && Date.now() - Number(activeCall.createdAt || 0) > 45000) {
+        activeCall.status = "ended";
+        activeCall.endReason = "missed";
+        activeCall.endedAt = Date.now();
+        await saveCall(activeCall);
+        await pushEvent(activeCall, peerId, { type: "ended", callId: activeCall.id });
+        await releaseCall(activeCall);
+        return sendJson(res, 200, { ok: true, call: null, events: [] });
+      }
       await redis(["EXPIRE", activeKey(user.id), TTL]);
       await redis(["EXPIRE", activeKey(peerId), TTL]);
       await redis(["EXPIRE", callKey(activeCall.id), TTL]);
@@ -99,6 +108,15 @@ module.exports = async function handler(req, res) {
     const peerId = peerFor(call, user.id);
 
     if (action === "poll") {
+      if (call.status === "ringing" && Date.now() - Number(call.createdAt || 0) > 45000) {
+        call.status = "ended";
+        call.endReason = "missed";
+        call.endedAt = Date.now();
+        await saveCall(call);
+        await pushEvent(call, peerId, { type: "ended", callId });
+        await releaseCall(call);
+        return sendJson(res, 200, { ok: true, call, events: [{ type: "ended", callId }] });
+      }
       await redis(["EXPIRE", activeKey(user.id), TTL]);
       await redis(["EXPIRE", activeKey(peerId), TTL]);
       await redis(["EXPIRE", callKey(callId), TTL]);
