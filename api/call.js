@@ -26,9 +26,6 @@ async function pushEvent(call, recipientId, event) {
 async function releaseCall(call) {
   await redis(["DEL", activeKey(call.callerId)]);
   await redis(["DEL", activeKey(call.recipientId)]);
-  await redis(["DEL", callKey(call.id)]);
-  await redis(["DEL", eventKey(call.id, call.callerId)]);
-  await redis(["DEL", eventKey(call.id, call.recipientId)]);
 }
 
 function peerFor(call, userId) {
@@ -140,6 +137,7 @@ module.exports = async function handler(req, res) {
       call.endedAt = Date.now();
       call.endReason = action === "decline" ? "declined" : "ended";
       await pushEvent(call, peerId, { type: call.endReason, callId });
+      await saveCall(call);
       await releaseCall(call);
       return sendJson(res, 200, { ok: true });
     }
