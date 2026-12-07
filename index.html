@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171a20">
+<title>PINKORI Voice Chat</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121212;color:#fff;font:15px "Segoe UI",Arial,sans-serif}
+main{width:min(420px,calc(100% - 32px));padding:32px;border:1px solid #30343d;border-radius:18px;background:#1c1f26;text-align:center}
+h1{margin:0 0 10px;font-size:25px;letter-spacing:1px}p{color:#aeb4c0;line-height:1.5}#status{margin-top:20px;padding:12px;border-radius:9px;background:#12151a;color:#aeb4c0;font-size:13px}
+</style>
+</head>
+<body><main><h1>PINKORI VOICE CHAT</h1><p>Voice calling service for PINKORI. Calls use WebRTC audio with authenticated signaling.</p><div id="status">Checking service...</div></main>
+<script>
+fetch("/api/health",{cache:"no-store"}).then(r=>r.json()).then(data=>{
+ const node=document.getElementById("status");
+ node.textContent=data.ok?"Voice signaling service is online.":"Voice service is not configured.";
+ node.style.color=data.ok?"#55d69e":"#ff6978";
+}).catch(()=>{document.getElementById("status").textContent="Service health check failed.";});
+</script></body></html>
