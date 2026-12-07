@@ -75,6 +75,26 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { ok: true, call });
     }
 
+    if (action === "incoming") {
+      const activeCallId = await redis(["GET", activeKey(user.id)]);
+      if (!activeCallId) return sendJson(res, 200, { ok: true, call: null, events: [] });
+      const activeCall = await readCall(String(activeCallId));
+      if (!activeCall || !peerFor(activeCall, user.id)) {
+        await redis(["DEL", activeKey(user.id)]);
+        return sendJson(res, 200, { ok: true, call: null, events: [] });
+      }
+      const peerId = peerFor(activeCall, user.id);
+      await redis(["EXPIRE", activeKey(user.id), TTL]);
+      await redis(["EXPIRE", activeKey(peerId), TTL]);
+      await redis(["EXPIRE", callKey(activeCall.id), TTL]);
+      const rows = await redis(["LRANGE", eventKey(activeCall.id, user.id), "0", "49"]);
+      await redis(["DEL", eventKey(activeCall.id, user.id)]);
+      const events = (Array.isArray(rows) ? rows : []).map(value => {
+        try { return JSON.parse(value); } catch (_) { return null; }
+      }).filter(Boolean).reverse();
+      return sendJson(res, 200, { ok: true, call: activeCall, events });
+    }
+
     if (!callId) return sendJson(res, 400, { ok: false, error: "call_id_required" });
     const call = await readCall(callId);
     if (!call || !peerFor(call, user.id))
